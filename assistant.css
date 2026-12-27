@@ -1,0 +1,114 @@
+/* Additive Open Agentic Web assistant section styling */
+#assistant {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9500;
+  width: min(440px, calc(100vw - 32px));
+  max-height: min(680px, calc(100vh - 32px));
+  overflow-y: auto;
+  margin: 0;
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, 0.12);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  --ns-primary: #111111;
+  --ns-accent: #0b7a46;
+  --ns-bg: #ffffff;
+  --ns-surface: #f7f8fa;
+  --ns-text: #111111;
+  --ns-muted: #5c6370;
+}
+
+#assistant h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#assistant .assistant-lead {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: #5c6370;
+}
+
+#assistant-status {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #111111;
+}
+
+#agent-app {
+  min-height: 460px;
+}
+
+dialog.assistant-review {
+  max-width: 460px;
+  width: calc(100% - 32px);
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  border-radius: 20px;
+  padding: 22px;
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+dialog.assistant-review h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+dialog.assistant-review dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f5f6f8;
+  font-size: 0.9rem;
+}
+
+dialog.assistant-review dt {
+  font-weight: 700;
+  color: #5c6370;
+}
+
+dialog.assistant-review dd {
+  margin: 0;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+dialog.assistant-review details {
+  margin: 12px 0 16px;
+  font-size: 0.82rem;
+}
+
+dialog.assistant-review pre {
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f5f6f8;
+}
+
+dialog.assistant-review button {
+  margin-right: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+  background: #111111;
+  color: #ffffff;
+}
+
+dialog.assistant-review button.assistant-decline {
+  background: #eceef2;
+  color: #111111;
+}

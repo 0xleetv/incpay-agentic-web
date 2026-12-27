@@ -1,0 +1,2073 @@
+<!doctype html>
+<html lang="en" data-theme="white">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>IncPay</title>
+  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="assistant.css" />
+  <link rel="modulepreload" href="site.js" />
+  <link rel="modulepreload" href="incpay-bridge.js" />
+  <link rel="modulepreload" href="site-actions.js" />
+  <link rel="modulepreload" href="runtime/index.js" />
+</head>
+<body>
+<div id="ambient" aria-hidden="true"></div>
+<div id="glass-veil" aria-hidden="true"></div>
+<div id="nav-loader"><div class="bar"></div></div>
+<div id="screen-curtain">
+  <div class="glass-strong curtain-pill">
+    <span class="spinner"></span>
+    <span id="curtain-label">Loading</span>
+  </div>
+</div>
+
+<div id="app">
+  <!-- ==================== FIRST-OPEN SIGNUP / SIGN IN PAGE ==================== -->
+  <section id="login-screen" class="hidden auth-screen">
+    <div class="signup-wrap">
+      <div class="brand-row">
+        <div class="brand-mark">I</div>
+        <div class="brand-name">IncPay</div>
+        <button type="button" class="btn btn-ghost btn-sm" id="auth-mode-toggle" style="margin-left:auto;">SIGN IN</button>
+      </div>
+      <div class="glass auth-card">
+        <h1 id="auth-title">Create your account</h1>
+        <p class="lead" id="auth-lead">Choose how to set up your IncPay wallet.</p>
+        <button type="button" class="btn btn-primary google-btn" id="login-google">
+          <svg class="g-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.7 4.34-5.27 4.34-3.17 0-5.76-2.62-5.76-5.86s2.59-5.86 5.76-5.86c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.12 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.17s4.01 8.97 8.97 8.97c5.18 0 8.61-3.64 8.61-8.77 0-.59-.06-1.04-.14-1.27z"/></svg>
+          <span id="login-google-lbl">Create account with Gmail</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="login-to-signup" style="margin-top:10px;">Create account with phone number</button>
+        <div id="login-existing-box" class="hidden" style="margin-top:14px;">
+          <div class="auth-or"><span>or</span></div>
+          <div class="field">
+            <label for="login-pwd">Login code (numbers only)</label>
+            <input id="login-pwd" type="password" inputmode="numeric" maxlength="12" placeholder="Enter your login code" class="mono" />
+          </div>
+          <button type="button" class="btn btn-primary" id="login-go">Sign in with login code</button>
+        </div>
+        <div class="auth-or"><span>or</span></div>
+        <button type="button" class="btn btn-ghost" id="login-recover-btn">Recover your account</button>
+        <div id="login-err" class="err hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== APP LOCK SCREEN (EVERY LAUNCH) ==================== -->
+  <section id="lock-screen" class="hidden auth-screen">
+    <div class="signup-wrap">
+      <div class="brand-row">
+        <div class="brand-mark">I</div>
+        <div class="brand-name">IncPay</div>
+      </div>
+      <div class="glass auth-card">
+        <h1>Unlock IncPay</h1>
+        <p class="lead">Enter your numeric login code to open your wallet.</p>
+        <div class="field">
+          <label for="lock-pwd">Login code</label>
+          <input id="lock-pwd" type="password" inputmode="numeric" maxlength="12" placeholder="Enter login code" class="mono" />
+        </div>
+        <div id="lock-err" class="err hidden"></div>
+        <button type="button" class="btn btn-primary" id="lock-go">Unlock</button>
+        <button type="button" class="btn btn-ghost bio-btn hidden" id="lock-bio-btn" style="margin-top:10px;">
+          <svg class="g-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 11a2 2 0 0 0-2 2v3"/><path d="M14 13v2a6 6 0 0 1-1 3.4"/><path d="M8 13a4 4 0 0 1 8 0v2"/><path d="M5 13a7 7 0 0 1 14 0v1"/><path d="M12 2a10 10 0 0 0-9.6 7.2"/></svg>
+          <span>Unlock with fingerprint or face</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="lock-logout" style="margin-top:10px;">Log out</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SIGNUP FLOW (ONE THING PER STEP) ==================== -->
+  <section id="signup-screen" class="hidden">
+    <div class="signup-wrap">
+      <div class="brand-row">
+        <div class="brand-mark">I</div>
+        <div class="brand-name">IncPay</div>
+        <div class="step-dots" id="su-dots">
+          <span class="step-dot on"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+          <span class="step-dot"></span>
+        </div>
+      </div>
+
+      <!-- Step 1: Phone number (phone path only; country selector shapes placeholder; no pre-set country) -->
+      <div class="glass auth-card" id="su-1">
+        <h1>Enter your phone number</h1>
+        <p class="lead">Select your country dialing code and type your mobile number.</p>
+        <div class="field">
+          <label for="su-country">Country code</label>
+          <select id="su-country">
+            <option value="">Select country code</option>
+            <option value="+1" data-ph="555 014 8920">+1 (US / Canada)</option>
+            <option value="+44" data-ph="7700 900123">+44 (United Kingdom)</option>
+            <option value="+234" data-ph="803 123 4567">+234 (+234)</option>
+            <option value="+233" data-ph="24 123 4567">+233 (Ghana)</option>
+            <option value="+254" data-ph="712 345 678">+254 (Kenya)</option>
+            <option value="+27" data-ph="82 123 4567">+27 (South Africa)</option>
+            <option value="+971" data-ph="50 123 4567">+971 (UAE)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="su-phone">Mobile number</label>
+          <input id="su-phone" type="tel" placeholder="Select a country code first" autocomplete="tel" />
+        </div>
+        <div id="su-err-1" class="err hidden"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="su-back-1">Back</button>
+          <button class="btn btn-primary" id="su-next-1">Next</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Full name (one thing per step) -->
+      <div class="glass auth-card hidden" id="su-2">
+        <h1>What is your name?</h1>
+        <p class="lead">Enter your first and last name.</p>
+        <div class="field">
+          <label for="su-name">Full name</label>
+          <input id="su-name" type="text" placeholder="Ada Obi" autocomplete="name" />
+        </div>
+        <div id="su-err-2" class="err hidden"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="su-back-2">Back</button>
+          <button class="btn btn-primary" id="su-next-2">Next</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Login code (numeric only, 4 to 12 digits) -->
+      <div class="glass auth-card hidden" id="su-3">
+        <h1>Create your login code</h1>
+        <p class="lead">Choose a numeric login code (4 to 12 digits) to unlock IncPay. You will set a separate transfer code inside the app.</p>
+        <div class="field">
+          <label for="su-pin">Login code (numbers only, 4 to 12 digits)</label>
+          <input id="su-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter 4 to 12 digits" class="mono" />
+        </div>
+        <div class="field">
+          <label for="su-pin2">Confirm login code</label>
+          <input id="su-pin2" type="password" inputmode="numeric" maxlength="12" placeholder="Repeat login code" class="mono" />
+        </div>
+        <div id="su-err-3" class="err hidden"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="su-back-3">Back</button>
+          <button class="btn btn-primary" id="su-next-3">Next</button>
+        </div>
+      </div>
+
+      <!-- Step 3b: Terms & Privacy (scroll to end to accept before username creation on both paths) -->
+      <div class="glass auth-card hidden" id="su-terms">
+        <h1>Terms &amp; Privacy</h1>
+        <p class="lead">Scroll to the end of the IncPay terms below to accept and continue to your username.</p>
+        <div class="terms-scroll-box" id="su-terms-box" tabindex="0">
+          <p><strong>1. Non-custodial onchain wallet.</strong> IncPay moves value onchain as USDC. IncPay holds no customer funds on its own servers. You are responsible for keeping your login code, transfer code, and 12-word recovery phrase secure.</p>
+          <p><strong>2. Funding and escrow.</strong> You never buy USDC from the app. Funding works by transferring naira from your own banking app to your IncPay virtual account. Your naira lands in escrow and releases the quoted USDC value at the tier-buffer rate.</p>
+          <p><strong>3. Withdrawals and utilities.</strong> Bank withdrawals, airtime, mobile data bundles, and utility bills quote live for 60 seconds with itemized fees before you confirm with your transfer code. Off-ramp daily limits apply to withdrawals and utility purchases; direct USDC sends carry no daily limit.</p>
+          <p><strong>4. Recovery phrases.</strong> If you forget your login code or transfer code, recovery runs strictly through your 12-word recovery phrase. Neither Gmail nor support can reset your codes.</p>
+          <p><strong>5. Cards and routines.</strong> Virtual and physical IncPay cards draw directly from your onchain USDC balance with no separate card wallet. Saved AI routines execute on their schedule after you authorize creation with your transfer code.</p>
+          <p><strong>6. Acceptance.</strong> By tapping Accept &amp; continue below, you confirm that you have read and agree to these IncPay terms and privacy practices.</p>
+        </div>
+        <div class="tiny muted" id="su-terms-hint" style="margin-top:8px;">Scroll to the bottom to enable Accept.</div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-ghost" id="su-terms-back">Back</button>
+          <button class="btn btn-primary" id="su-terms-accept" disabled>Accept &amp; continue</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Username (required on BOTH paths; reserves only until Create Account) -->
+      <div class="glass auth-card hidden" id="su-4">
+        <h1>Pick your username</h1>
+        <p class="lead">Your username is reserved while you finish setup and committed when you create your account.</p>
+        <div class="field">
+          <label for="su-user">Username</label>
+          <input id="su-user" type="text" placeholder="0xleetv" autocapitalize="none" autocomplete="off" />
+          <div id="su-user-status" class="status-line muted">Type 3 to 20 letters, numbers or underscores.</div>
+        </div>
+        <div id="su-err-4" class="err hidden"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="su-back-4">Back</button>
+          <button class="btn btn-primary" id="su-next-4" disabled>Next</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Recovery phrases (blurred until unveiled; Create Account is the gate & commit) -->
+      <div class="glass auth-card hidden" id="su-5">
+        <h1>Save your recovery phrase</h1>
+        <p class="lead">Keep these 12 words safe. You need them to recover your account if you forget your code. Press to unveil, then copy.</p>
+        <div class="phrase-box-wrap">
+          <div class="token-box selectable phrase-blur" id="su-phrase-text" style="font-size:15px;line-height:1.65;"></div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="su-unveil-btn">Press to unveil</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="su-copy-phrase" disabled>Copy phrase</button>
+          </div>
+        </div>
+        <div id="su-err-5" class="err hidden"></div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-ghost" id="su-back-5">Back</button>
+          <button class="btn btn-primary" id="su-finish" disabled>Create account</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Setting up your account transition overlay -->
+  <div class="backdrop hidden proc-overlay-backdrop" id="setup-overlay">
+    <div class="proc-overlay">
+      <div class="proc-top-label">Setting up your account</div>
+      <div class="proc-ring-wrap">
+        <svg class="proc-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="proc-ring-track" cx="60" cy="60" r="50" />
+          <circle class="proc-ring-snake" cx="60" cy="60" r="50" />
+        </svg>
+        <div class="proc-count" style="font-size:28px;">I</div>
+      </div>
+      <div class="small muted" id="setup-sub">Preparing your onchain wallet and recovery keys...</div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN SHELL ==================== -->
+  <div id="shell" class="hidden">
+    <!-- Desktop Sidebar Rail (>= 860px) -->
+    <aside class="desk-rail" aria-label="Sidebar navigation">
+      <div class="rail-brand">
+        <div class="brand-mark">I</div>
+        <div class="brand-name">IncPay</div>
+      </div>
+      <nav class="rail-nav" id="rail-nav">
+        <button class="rail-btn active" data-tab="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          Home
+        </button>
+        <button class="rail-btn" data-tab="send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Send
+        </button>
+        <button class="rail-btn" data-tab="receive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+          Receive
+        </button>
+        <button class="rail-btn" data-tab="services">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Services
+        </button>
+        <button class="rail-btn" data-tab="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          Profile
+        </button>
+      </nav>
+      <div class="rail-footer">
+        <div class="tier-pill" id="rail-tier" style="text-align:center;">Tier 1</div>
+        <div class="rail-user" id="rail-profile">
+          <div class="avatar" id="rail-avatar">A</div>
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-handle">@user</div>
+            <div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="rail-name">IncPay</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <!-- Mobile Top Bar (< 860px) -->
+      <header class="topbar">
+        <div class="user-chip" id="top-profile">
+          <div class="avatar" id="top-avatar">A</div>
+          <div>
+            <div style="font-weight:800;font-size:15px;" id="top-handle">@user</div>
+            <div class="small muted" id="top-name">IncPay</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="tier-pill notif-bell" id="notif-bell" aria-label="Notifications" title="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="notif-badge hidden" id="notif-badge">0</span>
+          </button>
+          <div class="tier-pill" id="top-tier">Tier 1</div>
+        </div>
+      </header>
+
+      <main class="pages" id="pages">
+        <!-- ==================== HOME ==================== -->
+        <section class="page active" id="p-home">
+          <div class="desk-grid">
+            <div class="desk-col">
+              <!-- Hero Balance Card (Cash App scale bold numerals + eye icon + swap) -->
+              <div class="glass balance-card">
+                <div class="bal-top-row">
+                  <span class="bal-label-txt">Total Balance</span>
+                  <div class="bal-controls">
+                    <button type="button" class="bal-eye-btn" id="bal-eye" aria-label="Hide or show balance" title="Hide or show balance">
+                      <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <svg id="eye-shut" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.2 0-10-7-10-7a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c6.2 0 10 7 10 7a21.8 21.8 0 0 1-3.17 4.49"/><path d="M1 1l22 22"/></svg>
+                    </button>
+                    <button type="button" class="bal-swap-cue" id="bal-swap-btn" title="Toggle Naira and USDC">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 16V4M7 4L3 8M7 4l4 4"/><path d="M17 8v12M17 20l4-4M17 20l-4-4"/></svg>
+                      Toggle
+                    </button>
+                  </div>
+                </div>
+                <div class="bal-hero" id="bal-toggle" role="button" tabindex="0" title="Tap to toggle Naira and USDC">
+                  <div class="bal-primary num bal-naira" id="bal-top">₦0.00</div>
+                  <div class="bal-secondary num" id="bal-bot">0.00 USDC</div>
+                </div>
+                <div class="tiny muted num" id="home-rate" style="margin-top:4px;">Official rate: ₦1,580.00 / USDC</div>
+              </div>
+
+              <!-- Distinct Premium Actions: Send, Receive, Withdraw -->
+              <div class="home-actions">
+                <button class="act-send-hero" id="h-send">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                  <span>Send Money</span>
+                </button>
+                <div class="home-actions-pair">
+                  <button class="act-receive-card" id="h-receive">
+                    <span class="ic-ring">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+                    </span>
+                    <span>Receive</span>
+                  </button>
+                  <button class="act-withdraw-pill" id="h-withdraw">
+                    <span class="ic-ring">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M6 10v8M12 10v8M18 10v8"/><path d="M4 21h16"/></svg>
+                    </span>
+                    <span>Bank</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Activity section (grows as transactions arrive; 2-line empty state) -->
+            <div class="desk-col">
+              <div class="sec-head" style="margin-top:0;">
+                <h2>Activity</h2>
+                <span class="tiny muted num" id="h-tx-count">0 transactions</span>
+                <button class="see-all-btn" id="see-all-act">See all</button>
+              </div>
+              <div class="seg" id="hist-mode" style="margin-bottom:10px;">
+                <button class="on" data-mode="all">All</button>
+                <button data-mode="threads">Threads</button>
+              </div>
+              <div class="glass activity-card">
+                <div id="hist-list" class="list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SEND ==================== -->
+        <section class="page" id="p-send">
+          <button class="sub-back" id="send-back-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Home</button>
+          <h1 class="page-heading">Send</h1>
+          <div class="desk-grid">
+            <div class="desk-col">
+              <div class="seg" id="send-mode">
+                <button class="on" data-mode="user">By username</button>
+                <button data-mode="code">Redeem code</button>
+              </div>
+
+              <div class="glass card send-hero-card" id="send-user-box">
+                <div class="card-head">
+                  <h3 class="card-title">Send to username</h3>
+                  <span class="badge live">USDC</span>
+                </div>
+                <div class="field">
+                  <label for="s-to">
+                    <span>Recipient @username or wallet address</span>
+                    <span class="tiny" id="s-resolved-tag"></span>
+                  </label>
+                  <input id="s-to" type="text" placeholder="@0xleetv or 0x..." autocapitalize="none" />
+                </div>
+                <div id="s-last-sent-wrap" class="hidden" style="margin:-4px 0 12px;">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:6px;">LAST SENT</div>
+                  <div id="s-last-sent" class="last-sent-row"></div>
+                </div>
+                <div id="s-contacts-row" class="chips hidden"></div>
+                <div class="field">
+                  <label for="s-amt">
+                    <span>Amount</span>
+                    <button type="button" class="chip" id="s-max-btn" style="padding:3px 9px;">Send all</button>
+                  </label>
+                  <div class="input-row">
+                    <input id="s-amt" type="text" inputmode="decimal" placeholder="0.00" class="mono money-in" />
+                    <span class="cur-fixed">USDC</span>
+                  </div>
+                  <div class="status-line muted num" id="s-conv"></div>
+                </div>
+                <div class="field">
+                  <label for="s-memo">Note (optional)</label>
+                  <input id="s-memo" type="text" maxlength="60" placeholder="Lunch, invoice, split..." />
+                </div>
+                <div id="s-err" class="err hidden"></div>
+                <button class="btn btn-primary" id="s-review">Review transfer</button>
+
+                <div class="send-result-panel hidden" id="s-out-user-card">
+                  <div class="card-head" style="margin-top:16px;">
+                    <h3 class="card-title" id="s-out-title">Claim code ready</h3>
+                    <span class="badge live">Pending claim</span>
+                  </div>
+                  <div id="s-out-summary" class="tx-summary-grid"></div>
+                  <p class="small muted" id="s-out-desc" style="margin:8px 0;"></p>
+                  <div class="token-box selectable" id="s-out-text"></div>
+                  <button class="btn btn-primary" id="s-out-copy">Copy IPC code</button>
+                </div>
+              </div>
+
+              <div class="glass card send-hero-card full-card hidden" id="send-code-box">
+                <div class="card-head">
+                  <h3 class="card-title">Create redeem code</h3>
+                  <span class="badge live">USDC</span>
+                </div>
+                <p class="small muted" style="margin-top:0;">Generates a checksummed bearer redeem code for the exact USDC amount. First person to claim receives it.</p>
+                <div class="field">
+                  <label for="sc-amt">Amount</label>
+                  <div class="input-row">
+                    <input id="sc-amt" type="text" inputmode="decimal" placeholder="0.00" class="mono money-in" />
+                    <span class="cur-fixed">USDC</span>
+                  </div>
+                </div>
+                <div id="sc-err" class="err hidden"></div>
+                <button class="btn btn-primary" id="sc-make">Create redeem code</button>
+
+                <div class="send-result-panel hidden" id="s-out-code-card">
+                  <div class="card-head" style="margin-top:16px;">
+                    <h3 class="card-title" id="sc-out-title">Redeem code ready</h3>
+                    <span class="badge live">Exact amount locked</span>
+                  </div>
+                  <p class="small muted" id="sc-out-desc" style="margin:0 0 8px;"></p>
+                  <div class="token-box selectable" id="sc-out-text"></div>
+                  <div class="btn-row">
+                    <button class="btn btn-primary" id="sc-out-copy">Copy redeem code</button>
+                    <button class="btn btn-danger" id="sc-out-cancel">Cancel code</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== RECEIVE ==================== -->
+        <section class="page" id="p-receive">
+          <button class="sub-back" id="recv-back-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Home</button>
+          <h1 class="page-heading">Receive</h1>
+          <div class="desk-grid">
+            <div class="desk-col">
+              <div class="glass card">
+                <div class="card-head">
+                  <h3 class="card-title">Your IncPay handle</h3>
+                  <span class="badge live" id="r-handle">@user</span>
+                </div>
+                <p class="small muted" style="margin:0 0 8px;">Send money straight to your @username or your 0x wallet address. Nothing to paste first.</p>
+                <div class="token-box selectable" id="r-myid"></div>
+                <p class="small muted" style="margin:12px 0 6px;">Your wallet address</p>
+                <div class="token-box selectable" id="r-myaddr"></div>
+                <button class="btn btn-ghost" id="r-copy-id">Copy my wallet address</button>
+                <button class="btn btn-ghost" id="r-copy-user">Copy my @username</button>
+              </div>
+
+              <div class="glass card">
+                <div class="card-head">
+                  <h3 class="card-title">Claim redeem code</h3>
+                </div>
+                <div class="field">
+                  <label for="r-claim-in">Paste a redeem code or claim code</label>
+                  <textarea id="r-claim-in" placeholder="Paste IPC-... claim code or IP-... redeem code"></textarea>
+                </div>
+                <div id="r-claim-preview" class="ok-box hidden"></div>
+                <div id="r-claim-err" class="err hidden"></div>
+                <button class="btn btn-primary" id="r-claim-btn">Claim now</button>
+              </div>
+            </div>
+
+            <div class="desk-col">
+              <div class="glass card" id="va-card">
+                <div class="card-head">
+                  <h3 class="card-title">Virtual account</h3>
+                  <span class="badge" id="va-badge">Not issued</span>
+                </div>
+                <div id="va-empty">
+                  <p class="small muted" style="margin:0 0 12px;">Your virtual account number is live at issue. Activate it with a <strong>₦50 deposit from one of your BVN-verified linked banks</strong> (held as a reserve until closure, then released to your personal bank).</p>
+                  <div id="va-err" class="err hidden"></div>
+                  <button class="btn btn-primary" id="va-issue">Issue virtual account</button>
+                </div>
+                <div id="va-active" class="hidden">
+                  <div class="kv">
+                    <span>Account number</span>
+                    <span style="display:flex;align-items:center;gap:8px;">
+                      <strong class="mono selectable" id="va-num"></strong>
+                      <button class="btn btn-ghost btn-sm" id="va-copy-num" style="padding:5px 10px;">Copy</button>
+                    </span>
+                  </div>
+                  <div class="kv"><span>Bank</span><span id="va-bank">IncPay MFB (demo)</span></div>
+                  <div class="kv"><span>Status</span><strong id="va-status"></strong></div>
+                  <div class="kv"><span>Activation reserve</span><span class="num" id="va-reserve">₦0.00</span></div>
+
+                  <div id="va-pending-box" class="warn-box hidden" style="margin-top:12px;">
+                    <div style="font-weight:800;margin-bottom:6px;">Pending activation · Deposit ₦50 from a verified bank</div>
+                    <p class="small" style="margin:0 0 10px;">Send ₦50 from one of your BVN-verified linked banks into the account number above, never from an unverified account.</p>
+                    <div class="field" style="margin-bottom:10px;">
+                      <label for="va-act-bank">Source verified bank</label>
+                      <select id="va-act-bank"></select>
+                    </div>
+                    <div class="btn-row">
+                      <button class="btn btn-primary btn-sm" id="va-act-btn">Simulate ₦50 deposit</button>
+                      <button class="btn btn-ghost btn-sm" id="va-link-bank-btn">Link bank</button>
+                    </div>
+                  </div>
+
+                  <div id="va-credit-wrap" class="field hidden" style="margin-top:12px;">
+                    <label for="va-credit-amt">Simulate inbound credit (demo, NGN)</label>
+                    <div class="input-row">
+                      <input id="va-credit-amt" type="text" inputmode="decimal" placeholder="25000" class="mono" />
+                      <button class="btn btn-primary btn-sm" id="va-credit-btn">Credit</button>
+                    </div>
+                  </div>
+                  <div id="va-act-err" class="err hidden"></div>
+                  <button class="btn btn-danger btn-sm" id="va-close-btn" style="margin-top:8px;">Close virtual account &amp; release reserve</button>
+                </div>
+              </div>
+
+              <div class="glass card">
+                <div class="card-head">
+                  <h3 class="card-title">Simulated onchain deposit</h3>
+                  <span class="badge demo">Demo</span>
+                </div>
+                <p class="small muted" style="margin:0 0 10px;">Credits USDC straight into this demo wallet. Nothing touches any blockchain.</p>
+                <div class="input-row">
+                  <input id="f-usdc-amt" type="text" inputmode="decimal" placeholder="50" class="mono" />
+                  <button class="btn btn-ghost btn-sm" id="f-usdc-btn">Deposit USDC</button>
+                </div>
+                <div id="f-usdc-err" class="err hidden"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SERVICES (MENU -> DEDICATED SUB-SCREENS) ==================== -->
+        <section class="page" id="p-services">
+          <!-- Services Menu -->
+          <div id="svc-menu-view">
+            <h1 class="page-heading">Services</h1>
+            <div class="menu-list">
+              <button class="menu-row" data-svc="airtime">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></div>
+                  <div>
+                    <div class="menu-title">Airtime</div>
+                    <div class="menu-sub">MTN, Airtel, Glo and 9mobile top-ups</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge live">Live</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-svc="data">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></div>
+                  <div>
+                    <div class="menu-title">Data</div>
+                    <div class="menu-sub">Mobile data plans across all networks</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge live">Live</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-svc="bills">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V8z"/><path d="M8 10h8M8 14h5"/></svg></div>
+                  <div>
+                    <div class="menu-title">Bills</div>
+                    <div class="menu-sub">Electricity, cable TV and internet utilities</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge live">Live</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-svc="cards">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></div>
+                  <div>
+                    <div class="menu-title">Cards</div>
+                    <div class="menu-sub">Global virtual card, IncPay POS card &amp; card maintenance</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge live" id="svc-cards-badge">Manage</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-svc="locks">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+                  <div>
+                    <div class="menu-title">Locks</div>
+                    <div class="menu-sub">30-day (6% APR) and 90-day (10% APR) locks</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="svc-locks-badge">0 active</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sub-screen: Airtime (Item 49: recipient above entry, amount ABOVE, 6 cashback tiles + Edit BELOW, balance UNDER) -->
+          <div id="svc-airtime" class="hidden">
+            <button class="sub-back" data-svc-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Services</button>
+            <h1 class="page-heading">Airtime</h1>
+            <div class="glass card">
+              <div class="card-head">
+                <h3 class="card-title">Buy Airtime</h3>
+                <span class="badge live">Live</span>
+              </div>
+              <div class="seg" id="air-nets">
+                <button class="on" data-net="MTN">MTN</button>
+                <button data-net="Airtel">Airtel</button>
+                <button data-net="Glo">Glo</button>
+                <button data-net="9mobile">9mobile</button>
+              </div>
+              <div class="field">
+                <label for="air-phone">Phone number</label>
+                <input id="air-phone" type="tel" placeholder="0803 123 4567" />
+                <div class="air-resolved hidden" id="air-resolved"></div>
+              </div>
+              <div class="field">
+                <label for="air-amt">Amount (₦)</label>
+                <div class="input-row">
+                  <span class="cur-fixed">₦</span>
+                  <input id="air-amt" type="text" inputmode="numeric" placeholder="1,000" class="mono money-in" />
+                </div>
+                <div class="status-line muted">₦50 to ₦500,000</div>
+              </div>
+              <div class="air-tiles-head">
+                <span class="tiny muted" style="font-weight:800;letter-spacing:0.06em;">QUICK AMOUNTS</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="air-tiles-edit" style="padding:4px 10px;">Edit</button>
+              </div>
+              <div id="air-tiles-editor" class="hidden" style="margin-bottom:10px;">
+                <label class="tiny muted" for="air-tiles-in" style="display:block;margin-bottom:4px;">Six amounts separated by commas (₦50 to ₦500,000)</label>
+                <div class="input-row">
+                  <input id="air-tiles-in" type="text" placeholder="100, 200, 300, 500, 1000, 2000" class="mono" />
+                  <button type="button" class="btn btn-primary btn-sm" id="air-tiles-save">Save</button>
+                </div>
+              </div>
+              <div class="air-tiles-grid" id="air-tiles-grid"></div>
+              <div class="kv" style="margin:10px 0 12px;"><span>Wallet balance</span><strong class="num" id="air-bal-line">₦0.00</strong></div>
+              <div id="air-err" class="err hidden"></div>
+              <button class="btn btn-primary" id="air-buy">Buy airtime</button>
+            </div>
+          </div>
+
+          <!-- Sub-screen: Data (Item 16: Moniepoint-style Buy Data with category tabs & fixed plan cards) -->
+          <div id="svc-data" class="hidden">
+            <button class="sub-back" data-svc-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Services</button>
+            <h1 class="page-heading">Data</h1>
+            <div class="glass card">
+              <div class="card-head">
+                <h3 class="card-title">Buy Data</h3>
+                <span class="badge live">Live</span>
+              </div>
+              <div class="seg" id="data-nets">
+                <button class="on" data-net="MTN">MTN</button>
+                <button data-net="Airtel">Airtel</button>
+                <button data-net="Glo">Glo</button>
+                <button data-net="9mobile">9mobile</button>
+              </div>
+              <div class="field">
+                <label for="data-phone">Phone number</label>
+                <input id="data-phone" type="tel" placeholder="0803 123 4567" />
+              </div>
+              <div class="data-cats" id="data-cats">
+                <button type="button" class="chip on" data-cat="Hot Deals">Hot Deals</button>
+                <button type="button" class="chip" data-cat="Daily">Daily</button>
+                <button type="button" class="chip" data-cat="Weekly">Weekly</button>
+                <button type="button" class="chip" data-cat="Monthly">Monthly</button>
+                <button type="button" class="chip" data-cat="Social">Social</button>
+              </div>
+              <div class="data-plan-grid" id="data-plan-grid"></div>
+              <div id="data-err" class="err hidden"></div>
+              <button class="btn btn-primary" id="data-buy" style="margin-top:12px;">Buy data</button>
+            </div>
+          </div>
+
+          <!-- Sub-screen: Bills -->
+          <div id="svc-bills" class="hidden">
+            <button class="sub-back" data-svc-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Services</button>
+            <h1 class="page-heading">Bills</h1>
+            <div class="glass card">
+              <div class="card-head">
+                <h3 class="card-title">Utility Bills</h3>
+                <span class="badge live">Live</span>
+              </div>
+              <div class="field">
+                <label>Biller</label>
+                <div class="dd" id="bill-biller-dd"><button type="button" class="dd-btn" id="bill-biller-btn">Choose a biller</button><div class="dd-menu hidden" id="bill-biller-menu"></div></div>
+              </div>
+              <div class="field">
+                <label for="bill-ref">Meter or account number</label>
+                <input id="bill-ref" type="text" placeholder="e.g. 1234/5678/9012" />
+              </div>
+              <div class="field">
+                <label for="bill-amt">Amount (₦500 – ₦100,000, whole naira)</label>
+                <input id="bill-amt" type="tel" inputmode="numeric" placeholder="5000" class="mono" />
+              </div>
+              <div id="bill-err" class="err hidden"></div>
+              <button class="btn btn-primary" id="bill-pay">Pay bill</button>
+            </div>
+          </div>
+
+          <!-- Sub-screen: Cards & Card Maintenance (Section 8 + Final Addendum: black metal + gold IncPay + green pinwheel, dynamic cardholder name only, no CVV/balance on face, merged per-insert limit) -->
+          <div id="svc-cards" class="hidden">
+            <button class="sub-back" data-svc-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Services</button>
+            <h1 class="page-heading">Cards</h1>
+            <div class="glass card">
+              <div class="cards-top-bar">
+                <div class="cards-bal-pill">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;">INCPAY CARDS</div>
+                </div>
+                <div class="seg cards-toggle-right" id="card-kind-seg" style="margin:0;">
+                  <button class="on" data-ck="physical">Physical</button>
+                  <button data-ck="virtual">Virtual</button>
+                </div>
+              </div>
+
+              <!-- Global Virtual Card (distinct frosted-carbon / silver-ash digital design, different from black-metal physical card; pre-request shows no name) -->
+              <div id="ck-virtual" class="hidden">
+                <div id="card-empty">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:8px;">VIRTUAL</div>
+                  <div class="vcard vcard-art-wrap card-true-ratio" style="margin-bottom:14px;">
+                    <svg class="vcard-art-bg" viewBox="0 0 360 227" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="vcarb0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2c3038"/><stop offset="52%" stop-color="#1d2026"/><stop offset="100%" stop-color="#13151a"/></linearGradient>
+                        <pattern id="vgrid0" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0L0 16" fill="none" stroke="#a6adb8" stroke-width="0.6" opacity="0.14"/></pattern>
+                      </defs>
+                      <rect width="360" height="227" rx="18" fill="url(#vcarb0)"/>
+                      <rect width="360" height="227" rx="18" fill="url(#vgrid0)"/>
+                      <rect x="1.5" y="1.5" width="357" height="224" rx="17" fill="none" stroke="#8e949f" stroke-width="1" opacity="0.35"/>
+                      <g transform="translate(310,40)" fill="none" stroke="#d5dae2" stroke-width="2" stroke-linecap="round" opacity="0.85">
+                        <path d="M-4,-8 A10,10 0 0 1 -4,8"/>
+                        <path d="M2,-13 A16,16 0 0 1 2,13"/>
+                        <path d="M8,-18 A22,22 0 0 1 8,18"/>
+                      </g>
+                    </svg>
+                    <div class="vcard-art-fg">
+                      <span style="font-weight:900;font-size:19px;letter-spacing:-0.03em;color:#f1f3f6;">incPay <span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#9ea4ae;margin-left:4px;">VIRTUAL</span></span>
+                      <div class="vcard-pan card-icp-clear" style="color:#e5e8ed;">incPay card</div>
+                      <div class="vcard-meta"></div>
+                    </div>
+                  </div>
+                  <p class="small muted" style="margin:0 0 14px;">Global virtual card draws directly from your onchain USDC balance. No separate card funding needed.</p>
+                  <button class="btn btn-primary" id="card-create">Create free virtual card</button>
+                </div>
+                <div id="card-live" class="hidden">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:8px;">VIRTUAL</div>
+                  <div class="vcard vcard-art-wrap card-true-ratio" id="vcard-el">
+                    <svg class="vcard-art-bg" viewBox="0 0 360 227" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="vcarb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2c3038"/><stop offset="52%" stop-color="#1d2026"/><stop offset="100%" stop-color="#13151a"/></linearGradient>
+                        <pattern id="vgrid1" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0L0 16" fill="none" stroke="#a6adb8" stroke-width="0.6" opacity="0.16"/></pattern>
+                      </defs>
+                      <rect width="360" height="227" rx="18" fill="url(#vcarb1)"/>
+                      <rect width="360" height="227" rx="18" fill="url(#vgrid1)"/>
+                      <rect x="1.5" y="1.5" width="357" height="224" rx="17" fill="none" stroke="#8e949f" stroke-width="1" opacity="0.35"/>
+                      <g transform="translate(310,40)" fill="none" stroke="#d5dae2" stroke-width="2" stroke-linecap="round" opacity="0.85">
+                        <path d="M-4,-8 A10,10 0 0 1 -4,8"/>
+                        <path d="M2,-13 A16,16 0 0 1 2,13"/>
+                        <path d="M8,-18 A22,22 0 0 1 8,18"/>
+                      </g>
+                    </svg>
+                    <div class="vcard-art-fg">
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-weight:900;font-size:19px;letter-spacing:-0.03em;color:#f1f3f6;">incPay <span style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#9ea4ae;margin-left:4px;">VIRTUAL</span></span>
+                        <span class="badge" id="vcard-state">Active</span>
+                      </div>
+                      <div class="vcard-pan card-icp-clear" id="vcard-pan" style="color:#f1f3f6;">•••• •••• •••• ••••</div>
+                      <div class="vcard-meta">
+                        <div><strong class="card-holder-trim" id="vcard-holder" style="color:#d5dae2;"></strong></div>
+                        <div><div class="tiny">EXP</div><strong class="mono" id="vcard-exp">••/••</strong></div>
+                        <div><div class="tiny">CVV</div><strong class="mono" id="vcard-cvv">•••</strong></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="btn-row" style="margin-top:12px;">
+                    <button class="btn btn-primary btn-sm" id="card-reveal-btn">Reveal card details</button>
+                    <button class="btn btn-ghost btn-sm hidden" id="card-hide-btn">Hide details</button>
+                  </div>
+                  <div class="card-head" style="margin-top:14px;"><h3 class="card-title">Manage Virtual Card</h3></div>
+                  <div class="field">
+                    <label for="card-lim-in">Per-insert limit (<span id="card-limit-lbl">No limit</span>)</label>
+                    <div class="input-row">
+                      <input id="card-lim-in" type="text" inputmode="decimal" placeholder="5,000" class="mono money-in" />
+                      <button class="btn btn-ghost btn-sm" id="card-lim-save">Save</button>
+                      <button class="btn btn-ghost btn-sm" id="card-lim-clear">Allow any</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="card-charge-in">Test global charge (demo, NGN)</label>
+                    <div class="input-row">
+                      <input id="card-charge-in" type="text" inputmode="decimal" placeholder="2,500" class="mono money-in" />
+                      <button class="btn btn-ghost btn-sm" id="card-charge-btn">Charge</button>
+                    </div>
+                  </div>
+                  <div id="card-err" class="err hidden"></div>
+                  <div class="btn-row">
+                    <button class="btn btn-ghost btn-sm" id="card-freeze-btn">Freeze</button>
+                    <button class="btn btn-ghost btn-sm" id="card-block-btn">Block</button>
+                    <button class="btn btn-danger btn-sm" id="card-del-btn">Delete</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Physical Card (Section 8: Black Metal + Gold incPay + Green & Gold Pinwheel + Adire; pre-request shows "incPay card" with NO name; true card aspect ratio; clear ICP clearance below chip) -->
+              <div id="ck-physical">
+                <div id="pcard-empty">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:8px;">PHYSICAL</div>
+                  <div class="vcard vcard-art-wrap card-true-ratio" style="margin-bottom:14px;">
+                    <svg class="vcard-art-bg" viewBox="0 0 360 227" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="metalGrad0" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#1d1e22"/>
+                          <stop offset="50%" stop-color="#141518"/>
+                          <stop offset="100%" stop-color="#0d0e11"/>
+                        </linearGradient>
+                        <linearGradient id="goldGrad0" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#f3d482"/>
+                          <stop offset="50%" stop-color="#d4a64a"/>
+                          <stop offset="100%" stop-color="#9e7426"/>
+                        </linearGradient>
+                        <pattern id="adire0" width="24" height="24" patternUnits="userSpaceOnUse">
+                          <path d="M12 2L22 12L12 22L2 12Z" fill="none" stroke="#d4a64a" stroke-width="0.6" opacity="0.12"/>
+                        </pattern>
+                      </defs>
+                      <rect width="360" height="227" rx="18" fill="url(#metalGrad0)"/>
+                      <rect width="360" height="227" rx="18" fill="url(#adire0)"/>
+                      <g transform="translate(310,44)">
+                        <path d="M0,-22 C10,-18 14,-8 0,0 Z" fill="#1e8e5a"/>
+                        <path d="M22,0 C18,10 8,14 0,0 Z" fill="url(#goldGrad0)"/>
+                        <path d="M0,22 C-10,18 -14,8 0,0 Z" fill="#1e8e5a"/>
+                        <path d="M-22,0 C-18,-10 -8,-14 0,0 Z" fill="url(#goldGrad0)"/>
+                        <circle cx="0" cy="0" r="3.5" fill="#f3d482"/>
+                      </g>
+                      <rect x="24" y="76" width="40" height="30" rx="6" fill="url(#goldGrad0)" opacity="0.9"/>
+                    </svg>
+                    <div class="vcard-art-fg">
+                      <span style="font-weight:900;font-size:19px;letter-spacing:-0.03em;color:#e5be67;">incPay</span>
+                      <div class="vcard-pan card-icp-clear" style="color:#e5be67;">incPay card</div>
+                      <div class="vcard-meta"></div>
+                    </div>
+                  </div>
+                  <p class="small muted" style="margin:0 0 14px;">Request your black metal IncPay card for IncPay POS terminals. Once delivered, activate it with the code printed on the card to reveal details and spend directly from your onchain USDC balance.</p>
+                  <div id="pcard-create-err" class="err hidden"></div>
+                  <button class="btn btn-primary" id="pcard-request">Request physical card</button>
+                </div>
+
+                <div id="pcard-requested" class="hidden">
+                  <div class="ok-box" style="margin-bottom:12px;">Your physical card has been requested and is on the way. Card details unlock only after delivery and activation.</div>
+                  <button class="btn btn-primary" id="pcard-mark-delivered">Simulate delivery arrived</button>
+                </div>
+
+                <div id="pcard-delivered" class="hidden">
+                  <div class="ok-box" style="margin-bottom:12px;">Your physical card has been delivered (code <strong class="mono" id="pcard-deliv-code"></strong>). Enter the code and choose your card code to activate it.</div>
+                  <div class="field">
+                    <label for="pcard-act-code">Card code</label>
+                    <input id="pcard-act-code" type="text" placeholder="ICP9000706" class="mono" />
+                  </div>
+                  <div class="field">
+                    <label for="pcard-act-pin">Choose card code (4 to 12 digits)</label>
+                    <input id="pcard-act-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter card code" class="mono" />
+                  </div>
+                  <div id="pcard-act-err" class="err hidden"></div>
+                  <button class="btn btn-primary" id="pcard-activate-btn">Activate physical card</button>
+                </div>
+
+                <div id="pcard-live" class="hidden">
+                  <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:8px;">PHYSICAL</div>
+                  <div class="vcard vcard-art-wrap card-true-ratio" id="pcard-el">
+                    <svg class="vcard-art-bg" viewBox="0 0 360 227" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="metalGrad1" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#1d1e22"/>
+                          <stop offset="50%" stop-color="#141518"/>
+                          <stop offset="100%" stop-color="#0d0e11"/>
+                        </linearGradient>
+                        <linearGradient id="goldGrad1" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stop-color="#f3d482"/>
+                          <stop offset="50%" stop-color="#d4a64a"/>
+                          <stop offset="100%" stop-color="#9e7426"/>
+                        </linearGradient>
+                        <pattern id="adire1" width="24" height="24" patternUnits="userSpaceOnUse">
+                          <path d="M12 2L22 12L12 22L2 12Z" fill="none" stroke="#d4a64a" stroke-width="0.6" opacity="0.14"/>
+                        </pattern>
+                      </defs>
+                      <rect width="360" height="227" rx="18" fill="url(#metalGrad1)"/>
+                      <rect width="360" height="227" rx="18" fill="url(#adire1)"/>
+                      <g transform="translate(310,44)">
+                        <path d="M0,-22 C10,-18 14,-8 0,0 Z" fill="#1e8e5a"/>
+                        <path d="M22,0 C18,10 8,14 0,0 Z" fill="url(#goldGrad1)"/>
+                        <path d="M0,22 C-10,18 -14,8 0,0 Z" fill="#1e8e5a"/>
+                        <path d="M-22,0 C-18,-10 -8,-14 0,0 Z" fill="url(#goldGrad1)"/>
+                        <circle cx="0" cy="0" r="3.5" fill="#f3d482"/>
+                      </g>
+                      <rect x="24" y="76" width="40" height="30" rx="6" fill="url(#goldGrad1)" opacity="0.9"/>
+                    </svg>
+                    <div class="vcard-art-fg">
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-weight:900;font-size:19px;letter-spacing:-0.03em;color:#e5be67;">incPay</span>
+                        <span class="badge" id="pcard-state">Active</span>
+                      </div>
+                      <div class="vcard-pan card-icp-clear" id="pcard-serial" style="color:#e5be67;">ICP ••••••••</div>
+                      <div class="vcard-meta">
+                        <div><strong class="card-holder-trim" id="pcard-holder"></strong></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="btn-row" style="margin-top:12px;">
+                    <button class="btn btn-primary btn-sm" id="pcard-reveal-btn">Reveal card details</button>
+                    <button class="btn btn-ghost btn-sm hidden" id="pcard-hide-btn">Hide details</button>
+                  </div>
+                  <div class="card-head" style="margin-top:14px;"><h3 class="card-title">Payment Methods</h3></div>
+                  <div class="method-toggles">
+                    <label class="toggle-row"><span>Insert (chip)</span><input type="checkbox" id="pm-insert" checked /></label>
+                    <label class="toggle-row"><span>Swipe</span><input type="checkbox" id="pm-swipe" checked /></label>
+                    <label class="toggle-row"><span>Tap (NFC)</span><input type="checkbox" id="pm-tap" checked /></label>
+                  </div>
+                  <div class="card-head" style="margin-top:14px;"><h3 class="card-title">Manage Physical Card</h3></div>
+                  <div class="field">
+                    <label for="pcard-lim-in">Per-insert limit (<span id="pcard-limit-lbl">Allow any</span>)</label>
+                    <div class="input-row">
+                      <input id="pcard-lim-in" type="text" inputmode="decimal" placeholder="10,000" class="mono money-in" />
+                      <button class="btn btn-ghost btn-sm" id="pcard-lim-save">Save</button>
+                      <button class="btn btn-ghost btn-sm" id="pcard-lim-clear">Allow any</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="pcard-chg-pin">Change physical card code</label>
+                    <div class="input-row">
+                      <input id="pcard-chg-pin" type="password" inputmode="numeric" maxlength="12" placeholder="New card code" class="mono" />
+                      <button class="btn btn-ghost btn-sm" id="pcard-chg-pin-btn">Update code</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="pcard-pos-amt">Test POS payment (demo, NGN + method + code)</label>
+                    <div class="input-row">
+                      <input id="pcard-pos-amt" type="text" inputmode="decimal" placeholder="3,000" class="mono money-in" />
+                      <select id="pcard-pos-method" style="width:92px;flex:none;">
+                        <option value="tap">Tap</option>
+                        <option value="insert">Insert</option>
+                        <option value="swipe">Swipe</option>
+                      </select>
+                      <input id="pcard-pos-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Code" class="mono" style="width:74px;flex:none;" />
+                      <button class="btn btn-ghost btn-sm" id="pcard-pos-btn">Pay</button>
+                    </div>
+                  </div>
+                  <div id="pcard-err" class="err hidden"></div>
+                  <div class="btn-row">
+                    <button class="btn btn-ghost btn-sm" id="pcard-freeze-btn">Freeze</button>
+                    <button class="btn btn-ghost btn-sm" id="pcard-block-btn">Block</button>
+                    <button class="btn btn-danger btn-sm" id="pcard-del-btn">Delete</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-screen: Locks (USDC only, full-height card) -->
+          <div id="svc-locks" class="hidden">
+            <button class="sub-back" data-svc-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Services</button>
+            <h1 class="page-heading">Locks</h1>
+            <div class="glass card full-card">
+              <div class="card-head">
+                <h3 class="card-title">Lock USDC</h3>
+                <span class="tiny muted">30d · 6% APR · 90d · 10% APR</span>
+              </div>
+              <p class="small muted" style="margin:0 0 14px;">Lock USDC for 30 or 90 days to earn estimated USDC rewards claimable at maturity.</p>
+              <div class="seg" id="lock-days">
+                <button class="on" data-days="30">30 days (6% APR)</button>
+                <button data-days="90">90 days (10% APR)</button>
+              </div>
+              <div class="field">
+                <label for="lock-amt">Amount to lock (USDC)</label>
+                <div class="input-row">
+                  <input id="lock-amt" type="text" inputmode="decimal" placeholder="50" class="mono money-in" />
+                  <span class="cur-fixed">USDC</span>
+                  <button class="btn btn-primary btn-sm" id="lock-btn">Lock</button>
+                </div>
+                <div class="status-line muted num" id="lock-est">Estimated reward: 0.00 USDC</div>
+              </div>
+              <div id="lock-err" class="err hidden"></div>
+              <div id="locks-list" class="list" style="margin-top:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PROFILE (MENU -> SUB-SCREENS, NOTHING LISTED FLAT) ==================== -->
+        <section class="page" id="p-profile">
+          <!-- Profile Menu -->
+          <div id="pr-menu-view">
+            <h1 class="page-heading">Profile</h1>
+            <div class="glass pr-hero">
+              <div class="avatar" id="pr-hero-avatar">A</div>
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:18px;font-weight:900;letter-spacing:-0.02em;" id="pr-hero-name">User</div>
+                <div class="small muted" id="pr-hero-handle">@user</div>
+              </div>
+              <span class="badge live" id="pr-hero-tier">Tier 1</span>
+            </div>
+
+            <div class="menu-list">
+              <button class="menu-row" data-pr="about">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg></div>
+                  <div>
+                    <div class="menu-title">About IncPay</div>
+                    <div class="menu-sub">What it is, who built it, what it does</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="edit">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+                  <div>
+                    <div class="menu-title">Edit profile</div>
+                    <div class="menu-sub">Name and profile photo</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="account">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></div>
+                  <div>
+                    <div class="menu-title">Account &amp; Verification</div>
+                    <div class="menu-sub" id="pr-m-acct-sub">Identity, email and BVN</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="pr-bvn-badge">BVN missing</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="tier">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/></svg></div>
+                  <div>
+                    <div class="menu-title">Tier &amp; Cashback</div>
+                    <div class="menu-sub" id="pr-m-tier-sub">Daily limits and 50% fee cashback</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge live" id="pr-tier-badge">Tier 1</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="banks">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M6 10v8M12 10v8M18 10v8"/><path d="M4 21h16"/></svg></div>
+                  <div>
+                    <div class="menu-title">Linked Banks</div>
+                    <div class="menu-sub">BVN name-matched withdrawal banks</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="pr-banks-count">0 linked</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="corridor">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div>
+                  <div>
+                    <div class="menu-title">Corridor</div>
+                    <div class="menu-sub">Live naira and USDC pool balances</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge">Read-only</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="appearance">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg></div>
+                  <div>
+                    <div class="menu-title">Appearance &amp; AI</div>
+                    <div class="menu-sub">Theme, Liquid Glass transparency &amp; AI side</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="pr-m-theme-badge">Dark</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="routines">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M4 20v-5h5"/></svg></div>
+                  <div>
+                    <div class="menu-title">Saved AI Routines</div>
+                    <div class="menu-sub">One-tap repeatable wallet actions</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="pr-rt-count">0</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="contacts">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                  <div>
+                    <div class="menu-title">IncPay Contacts</div>
+                    <div class="menu-sub">Resolved @username handles</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <span class="badge" id="pr-ct-count">0</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="security">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                  <div>
+                    <div class="menu-title">Security</div>
+                    <div class="menu-sub">Recovery phrase and transfer code</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" id="pr-logout-btn">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+                  <div>
+                    <div class="menu-title">Log out</div>
+                    <div class="menu-sub">End this session and return to the login page</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+
+              <button class="menu-row" data-pr="reset">
+                <div class="menu-left">
+                  <div class="menu-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></div>
+                  <div>
+                    <div class="menu-title">Reset Demo</div>
+                    <div class="menu-sub">Wipe this install back to a blank start</div>
+                  </div>
+                </div>
+                <div class="menu-right">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Account & Verification -->
+          <div id="pr-sub-account" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Account &amp; Verification</h1>
+            <div class="glass card">
+              <div class="kv"><span>Username</span><strong id="pr-user"></strong></div>
+              <div class="kv"><span>Full name</span><span id="pr-name"></span></div>
+              <div class="kv"><span>Phone</span><span class="mono" id="pr-phone"></span></div>
+              <div class="kv"><span>Email</span><span id="pr-email-lbl">Not added</span></div>
+              <div id="pr-email-update-wrap" class="hidden" style="margin-top:10px;">
+                <button class="btn btn-ghost btn-sm" id="pr-email-toggle">Update email</button>
+              </div>
+              <div class="field" id="pr-email-form" style="margin-top:12px;">
+                <label for="pr-email-in" id="pr-email-form-lbl">Add email</label>
+                <div class="input-row">
+                  <input id="pr-email-in" type="email" placeholder="you@example.com" />
+                  <button class="btn btn-ghost btn-sm" id="pr-email-save">Save</button>
+                </div>
+                <div id="pr-email-err" class="err hidden"></div>
+              </div>
+              <div class="kv" style="margin-top:10px;"><span>Wallet address</span><span class="mono" id="pr-wallet-addr" style="font-size:12px;word-break:break-all;text-align:right;max-width:65%;"></span></div>
+              <div id="pr-bvn-box" class="hidden" style="margin-top:14px;">
+                <label class="small muted" for="pr-bvn-in" style="display:block;margin-bottom:6px;font-weight:700;">Add 11-digit BVN (required for withdrawals, linked banks &amp; virtual account)</label>
+                <div class="input-row">
+                  <input id="pr-bvn-in" type="tel" inputmode="numeric" maxlength="11" placeholder="22212345678" class="mono" />
+                  <button class="btn btn-primary btn-sm" id="pr-bvn-save">Save</button>
+                </div>
+                <div id="pr-bvn-err" class="err hidden"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Security (Login code, Transfer code, Recovery Phrase) -->
+          <div id="pr-sub-security" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Security</h1>
+            <div class="glass card full-card">
+              <div class="card-head"><h3 class="card-title">Login code</h3></div>
+              <p class="small muted" style="margin:0 0 10px;">Numeric code (4 to 12 digits) used to log in and unlock the app. If forgotten, recover your account with your 12-word phrase.</p>
+              <div class="field">
+                <label for="sec-login-old">Current login code</label>
+                <input id="sec-login-old" type="password" inputmode="numeric" maxlength="12" placeholder="Current login code" class="mono" />
+              </div>
+              <div class="field">
+                <label for="sec-login-new">New login code (4 to 12 digits)</label>
+                <div class="input-row">
+                  <input id="sec-login-new" type="password" inputmode="numeric" maxlength="12" placeholder="New login code" class="mono" />
+                  <button class="btn btn-ghost btn-sm" id="sec-login-save">Update</button>
+                </div>
+              </div>
+              <div id="sec-login-err" class="err hidden"></div>
+
+              <div class="card-head" style="margin-top:16px;"><h3 class="card-title">Transfer code</h3></div>
+              <p class="small muted" style="margin:0 0 10px;">Numeric code (4 to 12 digits) used to authorize transactions and view your recovery phrase.</p>
+              <div class="field">
+                <label for="sec-tx-old">Current transfer code</label>
+                <input id="sec-tx-old" type="password" inputmode="numeric" maxlength="12" placeholder="Current transfer code" class="mono" />
+              </div>
+              <div class="field">
+                <label for="sec-tx-new">New transfer code (4 to 12 digits)</label>
+                <div class="input-row">
+                  <input id="sec-tx-new" type="password" inputmode="numeric" maxlength="12" placeholder="New transfer code" class="mono" />
+                  <button class="btn btn-ghost btn-sm" id="sec-tx-save">Update</button>
+                </div>
+              </div>
+              <div id="sec-tx-err" class="err hidden"></div>
+
+              <div class="card-head" style="margin-top:16px;">
+                <h3 class="card-title">Recovery phrase</h3>
+                <span class="badge">Protected</span>
+              </div>
+              <p class="small muted" style="margin:0 0 10px;">Enter your transfer code to view your 12-word recovery phrase.</p>
+              <div id="sec-gate">
+                <div class="field">
+                  <label for="sec-code-in">Transfer code</label>
+                  <div class="input-row">
+                    <input id="sec-code-in" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+                    <button class="btn btn-primary btn-sm" id="sec-reveal-btn">View phrase</button>
+                  </div>
+                </div>
+                <div id="sec-err" class="err hidden"></div>
+              </div>
+              <div id="sec-phrase-box" class="hidden">
+                <div class="token-box selectable" id="sec-phrase-text" style="font-size:15px;line-height:1.6;"></div>
+                <div class="btn-row" style="margin-top:10px;">
+                  <button class="btn btn-primary btn-sm" id="sec-copy-btn">Copy phrase</button>
+                  <button class="btn btn-ghost btn-sm" id="sec-hide-btn">Hide phrase</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Tier & Cashback -->
+          <div id="pr-sub-tier" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Tier &amp; Cashback</h1>
+            <div class="glass card full-card tier-full-card">
+              <div class="tier-hero-block">
+                <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;">WITHDRAWAL DAILY LIMIT</div>
+                <div class="num" style="font-size:32px;font-weight:900;letter-spacing:-0.03em;margin-top:4px;" id="pr-limit">₦100,000.00</div>
+                <div class="small muted" style="margin-top:4px;">Applies to bank withdrawals, airtime and bills. Direct USDC sends carry no limit.</div>
+              </div>
+              <div class="kv"><span>Withdrawn so far</span><span class="num" id="pr-withdrawn-total">₦0.00</span></div>
+              <div class="kv"><span>Sent so far (unlimited)</span><span class="num" id="pr-sent-total">0.00 USDC</span></div>
+              <div class="kv"><span>Withdrawals completed</span><strong class="num" id="pr-withdrawals">0</strong></div>
+              <div class="bar-track" style="margin:14px 0 8px;"><div class="bar-fill" id="pr-tier-bar" style="width:0%;"></div></div>
+              <div class="small muted" id="pr-tier-note" style="font-size:14px;"></div>
+              <div id="pr-tier-verify-box" class="ok-box hidden" style="margin-top:14px;">
+                <strong id="pr-tier-verify-title">Tier upgraded</strong>
+                <div class="small" style="margin-top:4px;">Complete your new tier verification in Account &amp; Verification to unlock your higher withdrawal limit.</div>
+                <button class="btn btn-primary btn-sm" id="pr-tier-verify-btn" style="margin-top:10px;">Complete verification</button>
+              </div>
+              <div style="height:16px;"></div>
+              <div class="card-head"><h3 class="card-title">Cashback</h3></div>
+              <div class="kv"><span>Cashback (50% fees after 100 tx)</span><strong class="num" id="pr-cb-status"></strong></div>
+              <div class="kv"><span>Cashback returned</span><span class="num" id="pr-cb-earned">₦0.00</span></div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Linked Banks -->
+          <div id="pr-sub-banks" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Linked Banks</h1>
+            <div class="glass card">
+              <div id="pr-banks-list" class="list" style="margin-bottom:14px;"></div>
+              <button class="btn btn-primary" id="pr-bank-add-btn">Add Bank</button>
+              <div id="pr-bank-form" class="hidden" style="margin-top:14px;">
+                <div class="field">
+                  <label for="pr-bank-sel">Bank</label>
+                  <select id="pr-bank-sel"></select>
+                </div>
+                <div class="field">
+                  <label for="pr-bank-num">10-digit NUBAN</label>
+                  <input id="pr-bank-num" type="tel" inputmode="numeric" maxlength="10" placeholder="0123456789" class="mono" />
+                </div>
+                <div class="field">
+                  <label for="pr-bank-holder">Account name (must match BVN name)</label>
+                  <input id="pr-bank-holder" type="text" placeholder="Same as BVN full name" />
+                </div>
+                <div id="pr-bank-err" class="err hidden"></div>
+                <button class="btn btn-primary" id="pr-bank-save">Verify &amp; link bank</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Corridor (STRICTLY READ-ONLY) -->
+          <!-- Profile Sub-screen: About IncPay -->
+          <div id="pr-sub-about" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">About IncPay</h1>
+            <div class="glass card">
+              <div class="card-head"><h3 class="card-title">What IncPay is</h3></div>
+              <p class="small" style="margin:0 0 10px;">IncPay is a payment app that moves money onchain on the Incentiv network. The app holds no customer funds on its own servers. Your balance lives onchain as real USDC, and naira is displayed as a live view of those same dollars at the official rate.</p>
+              <p class="small" style="margin:0;">IncPay was founded by Adeniyi Kolawole (0xleetv) and built with 0xleetv Studio to bring everyday Nigerian payments and transparent onchain settlement into one place.</p>
+
+              <div class="card-head" style="margin-top:16px;"><h3 class="card-title">What your wallet handles</h3></div>
+              <ul class="about-list">
+                <li>Direct onchain USDC sends to any @username or 0x wallet address at the exact amount you type, wallet to wallet, with no exchange hop.</li>
+                <li>Receiving USDC through your @username or your 0x wallet address, plus redeem codes where the first person to claim receives the exact amount.</li>
+                <li>Withdrawals straight to any BVN verified Nigerian bank account, with a 60 second live quote, a full review screen, and transfer code confirmation before anything moves.</li>
+                <li>Everyday utilities paid onchain at the official rate, including airtime, mobile data bundles, electricity, cable TV, and internet bills.</li>
+                <li>Savings locks for 30 or 90 days with estimated rewards, virtual and physical cards that work on IncPay's own POS, saved routines, and a built in AI assistant that runs your in-app actions.</li>
+              </ul>
+
+              <div class="card-head" style="margin-top:16px;"><h3 class="card-title">How funding works</h3></div>
+              <p class="small" style="margin:0 0 10px;">You are never buying from the app; you fund it. Funding means transferring naira yourself from your banking app to your IncPay virtual account.</p>
+              <p class="small" style="margin:0;">When you enter a naira amount to fund, the app quotes what you will get in USDC at the tier-buffer rate for that amount's tier, refreshes the quote every 60 seconds, and shows your virtual account details to copy. Once your naira lands in escrow, the matching value releases your USDC credit. Funding carries no fee and no in-app confirm.</p>
+
+              <div class="card-head" style="margin-top:16px;"><h3 class="card-title">How withdraw and buy work</h3></div>
+              <p class="small" style="margin:0 0 10px;">Every withdrawal or buy uses one live quoted rate based on the official rate adjusted by the amount tier spread. The spread lives only inside that quoted rate and never exceeds 1 percent for any withdrawal size.</p>
+              <p class="small" style="margin:0;">When you withdraw USDC to a bank, the quoted rate is the official rate minus the tier spread. Your balance is debited the USDC amount plus the itemized fees and your bank receives that USDC multiplied by the quoted rate. Every withdrawal quote stays valid for 60 seconds and re-quotes at the live rate if it expires.</p>
+
+              <div class="card-head" style="margin-top:16px;"><h3 class="card-title">Itemized fee model</h3></div>
+              <p class="small" style="margin:0 0 10px;">All withdrawal fees come off your balance, never off the amount sent to your bank. Every fee line is converted at the official rate and shown in both currencies with a slash, leading with whichever currency you pick on your balance toggle.</p>
+              <ul class="about-list">
+                <li>On-chain fee: covers the network cost of settling your action on the Incentiv network.</li>
+                <li>Bank transfer fee: travels with your withdrawal to the virtual account to complete the bank payout onward.</li>
+                <li>VAT: statutory tax charged only on the Bank transfer fee, never on your withdrawal amount.</li>
+                <li>Stamp duty: statutory government levy that applies only on larger bank withdrawals.</li>
+              </ul>
+              <p class="small" style="margin:10px 0 0;">Exact amounts for every fee line appear in both currencies on the review page before you confirm and on your receipt after the transaction completes. After your 100th transaction, 50% fee cashback unlocks automatically on the Bank transfer fee, VAT, and on-chain fee, with stamp duty excluded.</p>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Edit profile -->
+          <div id="pr-sub-edit" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Edit profile</h1>
+            <div class="glass card">
+              <div class="edit-avatar-row">
+                <div class="avatar avatar-lg" id="ed-avatar">K</div>
+                <div>
+                  <div class="menu-title">Profile photo</div>
+                  <div class="menu-sub">Shown everywhere your avatar appears</div>
+                </div>
+                <label class="file-btn" for="ed-photo">Choose photo<input id="ed-photo" type="file" accept="image/*" class="hidden" /></label>
+              </div>
+              <div class="field">
+                <label for="ed-name">Display name</label>
+                <input id="ed-name" type="text" maxlength="40" />
+              </div>
+              <div id="ed-err" class="err hidden"></div>
+              <button class="btn btn-primary" id="ed-save">Save changes</button>
+            </div>
+          </div>
+
+          <div id="pr-sub-corridor" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Corridor</h1>
+            <div class="glass card">
+              <div class="card-head">
+                <h3 class="card-title">Liquidity Pools</h3>
+                <span class="badge">Read-only</span>
+              </div>
+              <p class="small muted" style="margin:0;">The live corridor pool. Naira on one side, USDC on the other, held at equal value on a non-custodial ledger. The numbers move as money moves.</p>
+              <div class="pool-grid">
+                <div class="pool-tile">
+                  <div class="pt-lbl">Naira pool</div>
+                  <div class="pt-val num" id="eng-ngn">₦15,800,000.00</div>
+                </div>
+                <div class="pool-tile">
+                  <div class="pt-lbl">USDC pool</div>
+                  <div class="pt-val num" id="eng-usdc">10,000.00 USDC</div>
+                </div>
+              </div>
+              <div class="kv" style="margin-top:12px;"><span>Official rate</span><strong class="num">₦1,580.00 / USDC</strong></div>
+              <div class="small muted" style="margin-top:14px;">Live movement · anonymous</div>
+              <div class="cx-feed" id="cx-feed"></div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Appearance & AI -->
+          <div id="pr-sub-appearance" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Appearance &amp; AI</h1>
+            <div class="glass card">
+              <div class="field">
+                <label>Theme (Background &amp; Text)</label>
+                <div class="seg" id="pr-theme">
+                  <button data-theme="black" class="on">Dark (Ash)</button>
+                  <button data-theme="white">Light (White)</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>AI mark side (also draggable left ↔ right)</label>
+                <div class="seg" id="pr-ai-side">
+                  <button data-side="left">Left</button>
+                  <button data-side="right" class="on">Right</button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label>Store AI chat history (optional)</label>
+                <div class="seg" id="pr-ai-hist" style="margin-bottom:0;">
+                  <button data-save="off" class="on">Don’t store</button>
+                  <button data-save="on">Save locally</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Saved AI Routines -->
+          <div id="pr-sub-routines" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Saved AI Routines</h1>
+            <div class="glass card">
+              <div id="pr-routines" class="list"></div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: IncPay Contacts -->
+          <div id="pr-sub-contacts" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">IncPay Contacts</h1>
+            <div class="glass card">
+              <div id="pr-contacts" class="list"></div>
+            </div>
+          </div>
+
+          <!-- Profile Sub-screen: Reset Demo -->
+          <div id="pr-sub-reset" class="hidden">
+            <button class="sub-back" data-pr-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>Profile</button>
+            <h1 class="page-heading">Reset Demo</h1>
+            <div class="glass card">
+              <p class="small muted" style="margin:0 0 14px;">Wipes this install back to a blank first launch with no user, no contacts and zero balance.</p>
+              <button class="btn btn-danger" id="pr-reset">Reset to blank install</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Fixed Floating Glass Tab Bar (Mobile < 860px, verbatim prototype pill with raised center Home) -->
+    <nav class="tabbar-wrap" aria-label="Primary navigation">
+      <div class="tabbar" id="tabbar">
+        <button class="tab-btn" data-tab="send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>
+          <span>Send</span>
+        </button>
+        <button class="tab-btn" data-tab="receive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+          <span>Receive</span>
+        </button>
+        <div class="tab-home-slot">
+          <button class="tab-btn tab-home-center active" data-tab="home" aria-label="Home" title="Home">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </button>
+        </div>
+        <button class="tab-btn" data-tab="services">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+          <span>Services</span>
+        </button>
+        <button class="tab-btn" data-tab="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span>Profile</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Prototype Black Circular Assistant Button with Sparkle Glyph -->
+  <button id="ai-fab" class="side-right hidden" aria-label="Open IncPay AI" title="Open IncPay AI">
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+  </button>
+
+  <!-- ==================== MODALS / SHEETS ==================== -->
+
+  <div class="backdrop hidden" id="m-google-auth">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Google Sign In</h3>
+        <button class="x-btn" data-close="m-google-auth">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 14px;">Choose your Google account to continue to IncPay.</p>
+      <div class="field">
+        <label for="ga-email">Email</label>
+        <input id="ga-email" type="email" class="ga-email-input" placeholder="Type your email" />
+      </div>
+      <div id="ga-err" class="err hidden"></div>
+      <button type="button" class="btn btn-primary" id="ga-continue">Continue with Google</button>
+      <button type="button" class="btn btn-ghost" id="ga-switch-phone" style="margin-top:8px;">Switch to phone number</button>
+    </div>
+  </div>
+
+  <!-- Phone Login / Signup Popup Sheet (symmetric with Google Sign In) -->
+  <div class="backdrop hidden" id="m-phone-auth">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Continue with phone number</h3>
+        <button class="x-btn" data-close="m-phone-auth">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 14px;">Continue with your mobile number and numeric login code.</p>
+      <button type="button" class="btn btn-primary" id="pa-start">Start with phone number</button>
+      <button type="button" class="btn btn-ghost" id="pa-switch-google" style="margin-top:8px;">Switch to Continue with Google</button>
+    </div>
+  </div>
+
+  <!-- Recover Account via 12-Word Phrase (never through Gmail) -->
+  <div class="backdrop hidden" id="m-recover-phrase">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Recover your account</h3>
+        <button class="x-btn" data-close="m-recover-phrase">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 12px;">Enter your 12-word recovery phrase and choose a new numeric login code (4 to 12 digits).</p>
+      <div class="field">
+        <label for="rec-phrase">12-word recovery phrase</label>
+        <textarea id="rec-phrase" placeholder="Enter your 12 recovery words separated by spaces"></textarea>
+      </div>
+      <div class="field">
+        <label for="rec-new-code">New numeric login code (4 to 12 digits)</label>
+        <input id="rec-new-code" type="password" inputmode="numeric" maxlength="12" placeholder="New login code" class="mono" />
+      </div>
+      <div id="rec-err" class="err hidden"></div>
+      <button type="button" class="btn btn-primary" id="rec-go">Recover account</button>
+    </div>
+  </div>
+
+  <!-- Post-first-login Transfer Code Setup (numeric 4 to 12 digits) -->
+  <div class="backdrop hidden" id="m-transfer-setup">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Create your transfer code</h3>
+      </div>
+      <p class="small muted" style="margin:0 0 14px;">Your login code opens the app. Now set a separate numeric transfer code (4 to 12 digits) to authorize transactions and view your recovery phrase.</p>
+      <div class="field">
+        <label for="ts-pin">Transfer code (numbers only, 4 to 12 digits)</label>
+        <input id="ts-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter 4 to 12 digits" class="mono" />
+      </div>
+      <div class="field">
+        <label for="ts-pin2">Confirm transfer code</label>
+        <input id="ts-pin2" type="password" inputmode="numeric" maxlength="12" placeholder="Repeat transfer code" class="mono" />
+      </div>
+      <div id="ts-err" class="err hidden"></div>
+      <button type="button" class="btn btn-primary" id="ts-save">Save transfer code &amp; continue</button>
+    </div>
+  </div>
+
+  <!-- Card Transfer Code Reveal Modal -->
+  <div class="backdrop hidden" id="m-card-pin-reveal">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Enter transfer code to reveal</h3>
+        <button class="x-btn" data-close="m-card-pin-reveal">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 12px;">Card numbers and details stay hidden until you confirm your transfer code.</p>
+      <div class="field">
+        <label for="crv-pin">Transfer code</label>
+        <input id="crv-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="crv-err" class="err hidden"></div>
+      <button type="button" class="btn btn-primary" id="crv-go">Reveal details</button>
+    </div>
+  </div>
+
+  <!-- Claim Success Modal (names claimer + surfaces sender on credit) -->
+  <div class="backdrop hidden" id="m-claim-success">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Claimed</h3>
+        <button class="x-btn" data-close="m-claim-success">&times;</button>
+      </div>
+      <div class="ok-box" style="margin-bottom:14px;">
+        <strong id="cls-headline" style="font-size:17px;display:block;">Reward claimed</strong>
+        <div class="small" id="cls-sub" style="margin-top:4px;"></div>
+      </div>
+      <div id="cls-rows"></div>
+      <button type="button" class="btn btn-primary" data-close="m-claim-success" style="margin-top:14px;">Done</button>
+    </div>
+  </div>
+
+  <!-- Pre-send confirmation popup -->
+  <div class="backdrop hidden" id="m-confirm-send">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" data-close="m-confirm-send" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Confirm transfer</h3>
+        </div>
+        <button class="x-btn" data-close="m-confirm-send">&times;</button>
+      </div>
+      <div class="kv"><span>Quote valid</span><span class="countdown num" id="cs-timer">60s</span></div>
+      <div class="kv"><span>Recipient</span><strong id="cs-name"></strong></div>
+      <div class="kv"><span>Username</span><span id="cs-user"></span></div>
+      <div class="kv total"><span>Amount</span><span class="num" id="cs-amt"></span></div>
+      <div class="kv"><span>On-chain fee</span><span class="num" id="cs-fee"></span></div>
+      <div class="kv"><span>Total debit</span><span class="num" id="cs-total"></span></div>
+      <div class="kv" id="cs-memo-row"><span>Note</span><span id="cs-memo"></span></div>
+      <div class="warn-box">
+        <strong>Warning:</strong> This transfer cannot be cancelled, recovery not guaranteed.
+      </div>
+      <div class="field">
+        <label for="cs-pin">Enter your transfer code to send</label>
+        <input id="cs-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="cs-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-close="m-confirm-send">Cancel</button>
+        <button class="btn btn-ghost hidden" id="cs-requote">Re-quote</button>
+        <button class="btn btn-primary" id="cs-go">Send now</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Service purchase confirmation: every service buy is a real onchain transaction -->
+  <div class="backdrop hidden" id="m-confirm-svc">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" id="sv-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Confirm purchase</h3>
+        </div>
+        <button class="x-btn" data-cancel="m-confirm-svc">&times;</button>
+      </div>
+      <div class="kv"><span>Quote valid</span><span class="countdown num" id="sv-timer">60s</span></div>
+      <div class="kv"><span>Purchase</span><strong id="sv-item"></strong></div>
+      <div class="kv"><span>Released to</span><span class="mono" id="sv-to"></span></div>
+      <div class="kv"><span>Vendor amount</span><span class="num" id="sv-ngn"></span></div>
+      <div class="kv"><span>You pay</span><span class="num" id="sv-usdc"></span></div>
+      <div class="kv"><span>Gas fee</span><span class="num" id="sv-gas"></span></div>
+      <div class="kv total"><span>Total debit</span><span class="num" id="sv-total"></span></div>
+      <div class="warn-box">
+        <strong>How it works:</strong> <span id="sv-how"></span>
+      </div>
+      <div class="field">
+        <label for="sv-pin">Enter your transfer code to confirm</label>
+        <input id="sv-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="sv-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-cancel="m-confirm-svc">Cancel</button>
+        <button class="btn btn-ghost hidden" id="sv-requote">Re-quote</button>
+        <button class="btn btn-primary" id="sv-go">Confirm purchase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full history sheet -->
+  <div class="backdrop hidden" id="m-history">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>All transactions</h3>
+        <button class="x-btn" data-close="m-history">&times;</button>
+      </div>
+      <div class="notif-list" id="hist-full-list" style="max-height:62vh;"></div>
+    </div>
+  </div>
+
+  <!-- Notifications sheet -->
+  <div class="backdrop hidden" id="m-notifs">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Notifications</h3>
+        <button class="x-btn" data-close="m-notifs">&times;</button>
+      </div>
+      <div class="notif-list" id="notif-list"></div>
+      <button class="btn btn-ghost btn-sm" id="notif-read-all">Mark all as read</button>
+    </div>
+  </div>
+
+  <!-- Withdraw sheet -->
+  <div class="backdrop hidden" id="m-withdraw">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" id="wd-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Withdraw USDC to bank</h3>
+        </div>
+        <button class="x-btn" data-cancel="m-withdraw">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 10px;">Your wallet holds USDC only. Naira shown is the bank payout target.</p>
+      <div id="wd-gates"></div>
+      <div id="wd-form">
+        <div class="field">
+          <label for="wd-amt">
+            <span id="wd-amt-lbl">USDC to withdraw</span>
+            <span class="countdown num hidden" id="wd-timer">60s</span>
+          </label>
+          <div class="input-row">
+            <input id="wd-amt" type="text" inputmode="decimal" placeholder="20" class="mono money-in" />
+            <span class="cur-fixed">USDC</span>
+            <button class="btn btn-ghost btn-sm" id="wd-quote-btn">Re-quote</button>
+          </div>
+        </div>
+        <div id="wd-err" class="err hidden"></div>
+
+        <div id="wd-quote-box" class="hidden">
+          <div class="kv"><span>Withdrawal rate</span><span class="num" id="wd-q-rate">₦1,572.10 / USDC</span></div>
+          <div class="kv"><span>Amount</span><span class="num" id="wd-q-sub">₦0.00 / 0 USDC</span></div>
+          <div class="kv"><span>On-chain fee</span><span class="num" id="wd-q-gas">₦41.08 / 0.026 USDC</span></div>
+          <div class="kv"><span>Bank transfer fee</span><span class="num" id="wd-q-fee">₦10.00 / 0.006329 USDC</span></div>
+          <div class="kv"><span>VAT (7.5% of fee)</span><span class="num" id="wd-q-vat">₦0.75 / 0.000475 USDC</span></div>
+          <div class="kv hidden" id="wd-q-stamp-row"><span>Stamp duty</span><span class="num" id="wd-q-stamp">₦50.00 / 0.031646 USDC</span></div>
+          <div class="kv hidden" id="wd-q-cb-row"><span>50% fee cashback</span><strong class="num" id="wd-q-cb">₦0</strong></div>
+          <div class="kv"><span>Total debited from balance</span><strong class="num" id="wd-q-total">₦0.00 / 0 USDC</strong></div>
+
+          <div class="credit-callout">
+            <span class="small" style="font-weight:700;">Bank receives</span>
+            <span class="c-val num" id="wd-q-amt">₦0.00</span>
+          </div>
+
+          <div class="field">
+            <label>Linked verified bank</label>
+            <div class="dd" id="wd-bank-dd">
+              <button type="button" class="dd-btn" id="wd-bank-btn">Choose a verified bank</button>
+              <div class="dd-menu hidden" id="wd-bank-menu"></div>
+            </div>
+          </div>
+          <p class="small" style="margin:8px 0 0;">Please cross-check the details before you hit Confirm withdrawal.</p>
+          <button class="btn btn-primary" id="wd-confirm">Confirm withdrawal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop hidden" id="m-wd-review">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" id="wrv-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Review withdrawal</h3>
+        </div>
+        <button class="x-btn" data-cancel="m-wd-review">&times;</button>
+      </div>
+      <div class="kv"><span>Time left</span><span class="num" id="wrv-timer">60s</span></div>
+      <div id="wrv-rows" class="review-grid"></div>
+      <div class="kv"><span>Total debited from balance</span><strong class="num" id="wrv-total"></strong></div>
+      <div class="credit-callout">
+        <span class="small" style="font-weight:700;">Bank receives</span>
+        <span class="c-val num" id="wrv-receive"></span>
+      </div>
+      <p class="small muted" style="margin:12px 0 0;">Cross-check everything above before you confirm. On-chain withdrawals cannot be cancelled.</p>
+      <div class="field">
+        <label for="wrv-pin">Enter your transfer code to send</label>
+        <input id="wrv-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="wrv-err" class="err hidden"></div>
+      <button class="btn btn-primary" id="wrv-send">Send now</button>
+    </div>
+  </div>
+  <div class="backdrop hidden proc-overlay-backdrop" id="m-processing">
+    <div class="proc-overlay">
+      <div id="proc-top" class="proc-top-label">Sending</div>
+      <div class="proc-ring-wrap">
+        <svg class="proc-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="proc-ring-track" cx="60" cy="60" r="50" />
+          <circle class="proc-ring-snake" id="proc-snake" cx="60" cy="60" r="50" />
+        </svg>
+        <div id="proc-count" class="proc-count num">3</div>
+        <div id="proc-done-row" class="proc-done-row hidden">
+          <div class="proc-check">✓</div>
+        </div>
+      </div>
+      <div id="proc-done" class="proc-verb hidden"></div>
+      <div id="proc-label" class="small muted"></div>
+    </div>
+  </div>
+  <div class="backdrop hidden" id="m-save-contact">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Save this username?</h3>
+        <button class="x-btn" data-close="m-save-contact">&times;</button>
+      </div>
+      <p class="small" id="sc-text"></p>
+      <button class="btn btn-primary" id="sc-yes">Save contact</button>
+      <button class="btn btn-ghost" id="sc-no" style="margin-top:6px;">Not now</button>
+    </div>
+  </div>
+
+  <!-- Transaction Thread sheet -->
+  <div class="backdrop hidden" id="m-thread">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div>
+          <h3 id="th-title">Thread</h3>
+          <div class="small muted" id="th-sub"></div>
+        </div>
+        <button class="x-btn" data-close="m-thread">&times;</button>
+      </div>
+      <div class="thread-log" id="th-log"></div>
+      <div id="th-err" class="err hidden"></div>
+      <div class="input-row">
+        <input id="th-amt" type="text" inputmode="decimal" placeholder="Enter next amount (NGN)" class="mono" />
+        <button class="btn btn-primary btn-sm" id="th-go">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt sheet -->
+  <div class="backdrop hidden" id="m-receipt">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3 id="rc-title">Receipt</h3>
+        <button class="x-btn" data-close="m-receipt">&times;</button>
+      </div>
+      <div id="rc-body"></div>
+      <div id="rc-settlement" class="ok-box hidden"></div>
+      <div id="rc-token-wrap" class="hidden">
+        <div class="token-box selectable" id="rc-token"></div>
+        <button class="btn btn-primary" id="rc-copy">Copy message</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bank Choice Sheet (Add money / Withdraw) -->
+  <div class="backdrop hidden" id="m-bank-choice">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Bank</h3>
+        <button class="x-btn" data-close="m-bank-choice">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 14px;">Choose whether you want to fund your wallet from your bank or withdraw USDC to your bank.</p>
+      <div class="btn-row" style="flex-direction:column;gap:10px;">
+        <button class="btn btn-primary" id="bc-fund">Add money (Fund)</button>
+        <button class="btn btn-ghost" id="bc-withdraw">Withdraw USDC to bank</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Funding Sheet (YOU SEND / YOU GET live 60s tier-buffer quote + Virtual Account; NO fee line, NO confirm press) -->
+  <div class="backdrop hidden" id="m-fund">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" id="fn-back" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Fund wallet</h3>
+        </div>
+        <button class="x-btn" data-cancel="m-fund">&times;</button>
+      </div>
+      <p class="small muted" style="margin:0 0 12px;">You are never buying from the app. Transfer naira from your banking app to your IncPay virtual account below.</p>
+      <div class="fund-block">
+        <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:6px;">YOU SEND</div>
+        <div class="input-row">
+          <span class="cur-fixed">₦</span>
+          <input id="fn-amt" type="text" inputmode="decimal" placeholder="20,000" class="mono money-in" />
+        </div>
+        <div class="status-line muted num" id="fn-rate-note">Tier rate quotes live as you type</div>
+      </div>
+      <div class="fund-block" style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span class="tiny muted" style="font-weight:800;letter-spacing:0.06em;">YOU GET</span>
+          <span class="countdown num" id="fn-timer">60s</span>
+        </div>
+        <div class="num" style="font-size:26px;font-weight:900;letter-spacing:-0.02em;" id="fn-usdc">0.00 USDC</div>
+      </div>
+      <div id="fn-va-card" class="fund-block" style="margin-top:12px;">
+        <div class="tiny muted" style="font-weight:800;letter-spacing:0.06em;margin-bottom:6px;">YOUR VIRTUAL ACCOUNT</div>
+        <div class="kv"><span>Bank</span><strong id="fn-va-bank"></strong></div>
+        <div class="kv"><span>Account number</span><strong class="mono" id="fn-va-num"></strong></div>
+        <div class="kv"><span>Account name</span><span id="fn-va-name"></span></div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" id="fn-va-copy">Copy account number</button>
+        </div>
+        <p class="small muted" style="margin:10px 0 0;">Your naira lands in escrow; the quoted value releases your USDC.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Redeem Code Creation (on-chain transaction: fee in USDC only + transfer code) -->
+  <div class="backdrop hidden" id="m-confirm-redeem">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" data-close="m-confirm-redeem" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Confirm redeem code</h3>
+        </div>
+        <button class="x-btn" data-close="m-confirm-redeem">&times;</button>
+      </div>
+      <div class="kv"><span>Quote valid</span><span class="countdown num" id="cr-timer">60s</span></div>
+      <div class="kv total"><span>Redeem amount</span><span class="num" id="cr-amt"></span></div>
+      <div class="kv"><span>On-chain fee</span><span class="num" id="cr-fee"></span></div>
+      <div class="kv"><span>Total debit</span><strong class="num" id="cr-total"></strong></div>
+      <p class="small muted" style="margin:8px 0 12px;">You can cancel an unclaimed redeem code at any time to reverse the locked amount back to your balance.</p>
+      <div class="field">
+        <label for="cr-pin">Enter your transfer code to create</label>
+        <input id="cr-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="cr-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-close="m-confirm-redeem">Cancel</button>
+        <button class="btn btn-ghost hidden" id="cr-requote">Re-quote</button>
+        <button class="btn btn-primary" id="cr-go">Create code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm USDC Lock (on-chain transaction: USDC only, gas fee in USDC only + transfer code) -->
+  <div class="backdrop hidden" id="m-confirm-lock">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" data-close="m-confirm-lock" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Confirm USDC lock</h3>
+        </div>
+        <button class="x-btn" data-close="m-confirm-lock">&times;</button>
+      </div>
+      <div class="kv"><span>Quote valid</span><span class="countdown num" id="cl-timer">60s</span></div>
+      <div class="kv total"><span>Lock amount</span><span class="num" id="cl-amt"></span></div>
+      <div class="kv"><span>Tenor</span><span id="cl-tenor"></span></div>
+      <div class="kv"><span>Estimated reward</span><strong class="num" id="cl-reward"></strong></div>
+      <div class="kv"><span>On-chain fee</span><span class="num" id="cl-fee"></span></div>
+      <div class="kv"><span>Total debit</span><strong class="num" id="cl-total"></strong></div>
+      <div class="field" style="margin-top:10px;">
+        <label for="cl-pin">Enter your transfer code to lock</label>
+        <input id="cl-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="cl-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-close="m-confirm-lock">Cancel</button>
+        <button class="btn btn-ghost hidden" id="cl-requote">Re-quote</button>
+        <button class="btn btn-primary" id="cl-go">Lock USDC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm AI Routine Creation (actual transaction pop-up with transfer code) -->
+  <div class="backdrop hidden" id="m-confirm-routine">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <button type="button" class="sheet-back" data-close="m-confirm-routine" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <h3>Confirm routine</h3>
+        </div>
+        <button class="x-btn" data-close="m-confirm-routine">&times;</button>
+      </div>
+      <div class="kv"><span>Routine</span><strong id="crt-name"></strong></div>
+      <div class="kv"><span>Action</span><span id="crt-cmd"></span></div>
+      <div class="kv"><span>Schedule</span><strong id="crt-sched"></strong></div>
+      <p class="small muted" style="margin:8px 0 12px;">Once saved, this routine runs automatically on its schedule without asking again. You can pause, edit, or delete it under Saved AI Routines.</p>
+      <div class="field">
+        <label for="crt-pin">Enter your transfer code to authorize</label>
+        <input id="crt-pin" type="password" inputmode="numeric" maxlength="12" placeholder="Enter transfer code" class="mono" />
+      </div>
+      <div id="crt-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-close="m-confirm-routine">Cancel</button>
+        <button class="btn btn-primary" id="crt-go">Save routine</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Saved AI Routine Modal (changes prompt and schedule) -->
+  <div class="backdrop hidden" id="m-edit-routine">
+    <div class="glass-strong sheet">
+      <div class="sheet-head">
+        <h3>Edit routine</h3>
+        <button class="x-btn" data-close="m-edit-routine">&times;</button>
+      </div>
+      <div class="field">
+        <label for="ert-cmd">Prompt (amount and action)</label>
+        <input id="ert-cmd" type="text" placeholder="send 50 usdc to @sinzu" />
+      </div>
+      <div class="field">
+        <label for="ert-sched">When (schedule and time)</label>
+        <input id="ert-sched" type="text" placeholder="Every Tuesday 9:00 AM" />
+      </div>
+      <div id="ert-err" class="err hidden"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-close="m-edit-routine">Cancel</button>
+        <button class="btn btn-primary" id="ert-save">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Sheet (Glass over readable page; never blacks page out; NO Fund chip) -->
+  <div class="backdrop ai-backdrop hidden" id="m-ai">
+    <div class="sheet ai-sheet">
+      <div class="sheet-head">
+        <h3>IncPay AI</h3>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn btn-ghost btn-sm" id="ai-clear-btn" style="padding:5px 10px;">Clear</button>
+          <button class="x-btn" data-close="m-ai">&times;</button>
+        </div>
+      </div>
+      <div class="ai-greet" id="ai-greet">
+        <div class="ai-greet-hi" id="ai-greet-hi">Hello</div>
+        <div class="ai-greet-sub">Here's what I can do. Say it like you'd say it to a person.</div>
+      </div>
+      <div class="chips" id="ai-chips">
+        <button class="chip" data-cmd="balance">Balance</button>
+        <button class="chip" data-cmd="airtime 1000 mtn">Airtime ₦1,000</button>
+        <button class="chip" data-cmd="create card">Create card</button>
+        <button class="chip" data-cmd="how do I fund">Funding guide</button>
+        <button class="chip" data-cmd="help">Everything I can do</button>
+      </div>
+      <div class="ai-log" id="ai-log"></div>
+      <div class="input-row">
+        <input id="ai-in" type="text" placeholder="send 50 to @0xleetv, buy 1000 mtn airtime, automate..." />
+        <button class="btn btn-primary btn-sm" id="ai-go">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+  (function () {
+    try {
+      const q = new URLSearchParams(location.search);
+      window.__incpayDemo = q.get('demo') === '1'
+        ? { theme: q.get('theme') || 'white', glass: q.get('glass'), open: q.get('open'), fresh: q.get('fresh') === '1' }
+        : null;
+    } catch (e) { window.__incpayDemo = null; }
+  })();
+</script>
+<script src="money.js?v=14"></script>
+<script src="rails.js?v=14"></script>
+<script src="core.js?v=14"></script>
+<script src="ai.js?v=14"></script>
+<script src="app.js?v=14"></script>
+
+<section id="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">IncPay Agentic Assistant</h2>
+  <p class="assistant-lead">Working demo with no real funds. Connect your own API key in AI model settings (Otari default or OpenRouter) to check demo balance or run demo actions with confirmation.</p>
+  <p id="assistant-status" role="status" aria-live="polite">Connecting the assistant…</p>
+  <div id="agent-app"></div>
+</section>
+<script type="module" src="site.js"></script>
+</body>
+</html>

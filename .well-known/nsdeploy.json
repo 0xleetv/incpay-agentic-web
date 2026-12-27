@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "incpay_assistant_network",
+      "front_man": "incpay_assistant",
+      "aliases": [
+        "incpay_assistant_network",
+        "incpay_assistant"
+      ],
+      "url": "incpay_assistant_network"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

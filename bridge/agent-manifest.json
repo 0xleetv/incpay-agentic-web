@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "incpay_assistant_network"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
