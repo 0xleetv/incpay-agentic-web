@@ -111,6 +111,26 @@ class SiteActions {
     });
 
     actions.register({
+      name: "fund_demo_balance",
+      description: "Add demo USDC to the IncPay demo balance as a simulated on-chain deposit. Funding carries no limit and no confirmation in IncPay. Working demo only — no real funds move.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["amount_usdc"],
+        properties: {
+          amount_usdc: {
+            type: "number",
+            minimum: 0.01,
+            maximum: 10000,
+            description: "Amount of demo USDC to add to the demo balance."
+          }
+        }
+      },
+      execute: (args) => IncPayBridge.fundDemoBalance(args)
+    });
+
+    actions.register({
       name: "list_saved_routines",
       description: "List the visitor's saved automated routines in the IncPay demo.",
       effect: "read",

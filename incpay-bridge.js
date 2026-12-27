@@ -69,6 +69,29 @@ export const IncPayBridge = {
     };
   },
 
+  fundDemoBalance({ amount_usdc }) {
+    const C = getCore();
+    const M = getMoney();
+    const S = loadDemoState();
+    if (!C || !M || !S) return { ok: false, reason: 'IncPay demo state is not ready.' };
+    const parsed = M.parse(String(amount_usdc ?? ''), 'USDC');
+    if (!parsed.ok || parsed.atoms <= 0n) {
+      return { ok: false, reason: parsed.error || 'Enter a valid positive USDC amount.' };
+    }
+    try {
+      C.fundOnchain(S, parsed.atoms);
+      saveDemoState(S);
+      return {
+        ok: true,
+        demo_notice: DEMO_NOTICE,
+        added_usdc: formatUsdc(parsed.atoms),
+        new_balance_usdc: formatUsdc(C.bal(S))
+      };
+    } catch (e) {
+      return { ok: false, reason: (e && e.message) || 'Demo funding could not complete.' };
+    }
+  },
+
   checkSend({ username, amount_usdc, memo = '' }) {
     const C = getCore();
     const M = getMoney();

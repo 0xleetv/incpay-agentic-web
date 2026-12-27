@@ -1,7 +1,7 @@
 import { IncPayBridge } from "./incpay-bridge.js";
 
 export class AssistantMount {
-  static GREETING = "Hi — I'm the IncPay Demo Assistant. This is a working demo with no real funds. I can check your demo balance, prepare a demo send to an @username, buy demo airtime, create a demo virtual card, lock demo savings, list saved routines, or show the funding guide.";
+  static GREETING = "Hi — I'm the IncPay Demo Assistant. This is a working demo with no real funds. I can check your demo balance, prepare a demo send to an @username, buy demo airtime, create a demo virtual card, lock demo savings, top up the demo balance, list saved routines, or show the funding guide.";
 
   static DIALOGS = {
     send_to_username: {
