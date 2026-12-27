@@ -8,25 +8,29 @@ export class AssistantMount {
       title: "Confirm demo USDC send?",
       sentence: "This is a working demo with no real funds. Confirming will deduct demo USDC from your demo balance.",
       confirm: "Send demo USDC",
-      decline: "Keep demo balance"
+      decline: "Keep demo balance",
+      pin: true
     },
     airtime_topup: {
       title: "Confirm demo airtime top-up?",
       sentence: "This is a working demo with no real funds. Confirming will deduct the demo airtime cost from your demo balance.",
       confirm: "Buy demo airtime",
-      decline: "Skip airtime"
+      decline: "Skip airtime",
+      pin: true
     },
     create_demo_card: {
       title: "Create a demo virtual card?",
       sentence: "This is a working demo with no real funds. Confirming will issue a demo virtual card on this session.",
       confirm: "Create demo card",
-      decline: "Don't create card"
+      decline: "Don't create card",
+      pin: true
     },
     create_savings_lock: {
       title: "Confirm demo savings lock?",
       sentence: "This is a working demo with no real funds. Confirming will lock demo USDC for the selected duration.",
       confirm: "Lock demo USDC",
-      decline: "Keep unlocked"
+      decline: "Keep unlocked",
+      pin: true
     }
   };
 
@@ -218,14 +222,41 @@ export class AssistantMount {
     const confirmButton = document.createElement("button");
     confirmButton.textContent = content.confirm;
     confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
+    let pinWrap = null;
+    if (content.pin) {
+      confirmButton.disabled = true;
+      pinWrap = document.createElement("div");
+      pinWrap.className = "assistant-pin";
+      const pinLabel = document.createElement("label");
+      pinLabel.textContent = "Enter your PIN to confirm";
+      const pinInput = document.createElement("input");
+      pinInput.type = "password";
+      pinInput.inputMode = "numeric";
+      pinInput.maxLength = 4;
+      pinInput.autocomplete = "off";
+      pinInput.placeholder = "\u2022\u2022\u2022\u2022";
+      const pinHint = document.createElement("small");
+      pinHint.textContent = "Working demo: type any 4 digits.";
+      pinWrap.append(pinLabel, pinInput, pinHint);
+      pinInput.addEventListener("input", () => {
+        confirmButton.disabled = !/^\d{4}$/.test(pinInput.value);
+      });
+    }
     const declineButton = document.createElement("button");
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
     declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    dialog.append(exact, confirmButton, declineButton);
+    dialog.append(exact);
+    if (pinWrap) {
+      dialog.append(pinWrap);
+    }
+    dialog.append(confirmButton, declineButton);
     document.body.append(dialog);
     dialog.showModal();
+    if (pinWrap) {
+      pinWrap.querySelector("input")?.focus();
+    }
   }
 
   static finishDialog(dialog, resolve) {

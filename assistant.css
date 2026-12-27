@@ -112,3 +112,9 @@ dialog.assistant-review button.assistant-decline {
   background: #eceef2;
   color: #111111;
 }
+
+dialog.assistant-review .assistant-pin { margin: 10px 0 2px; }
+dialog.assistant-review .assistant-pin label { display: block; font: inherit; font-weight: 600; font-size: 0.95rem; margin-bottom: 6px; }
+dialog.assistant-review .assistant-pin input { width: 100%; max-width: 200px; font: inherit; font-size: 1.3rem; letter-spacing: 0.4em; text-align: center; padding: 8px 12px; border: 1px solid #111; border-radius: 10px; background: #fff; color: #111; }
+dialog.assistant-review .assistant-pin small { display: block; margin-top: 5px; font: inherit; font-size: 0.78rem; color: #555; }
+dialog.assistant-review button:disabled { opacity: 0.4; cursor: not-allowed; }
