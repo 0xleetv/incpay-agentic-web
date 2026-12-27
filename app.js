@@ -2509,7 +2509,7 @@
   function boot() {
     if (window.__incpayDemo) {
       try {
-        if (window.__incpayDemo.fresh) { try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('demoFunded'); S = loadState(); } catch (e) {} }
+        if (window.__incpayDemo.fresh) { try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('demoFunded'); localStorage.removeItem('incpaySeeded'); S = loadState(); } catch (e) {} }
         if (!S.user) C.signup(S, { name: 'Adeniyi Kolawole', phone: '08031234567', pin: '2580', username: '0xleetv' });
         if (window.__incpayDemo.theme) S.settings.theme = window.__incpayDemo.theme;
         if (window.__incpayDemo.glass != null) S.settings.glass = Math.max(0, Math.min(100, Number(window.__incpayDemo.glass) || 0));
